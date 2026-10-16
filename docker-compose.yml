@@ -1,0 +1,31 @@
+# ============================================================
+# docker-compose.yml — DevOps MLOps TodoList
+# Untuk development & testing lokal
+# ============================================================
+
+version: "3.9"
+
+services:
+  todolist:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devops-todolist
+    ports:
+      - "5000:5000"
+    volumes:
+      # Persist data JSON agar tidak hilang saat container restart
+      - todo_data:/app/app/data
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  todo_data:
+    driver: local

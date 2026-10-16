@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Aplikasi TodoList - workspace pembelajaran DevOps & MLOps" />
+  <title>TodoList | DevOps & MLOps Learning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-gradient"></div>
+
+  <main class="container" id="main-content">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="app-logo">
+        <span class="logo-icon">⚡</span>
+        <div>
+          <h1 class="app-title">TodoList</h1>
+          <p class="app-subtitle">DevOps &amp; MLOps Learning Project</p>
+        </div>
+      </div>
+      <div class="stats-badge">
+        <span id="total-count">{{ todos | length }}</span> tugas
+      </div>
+    </header>
+
+    <!-- Add Todo Form -->
+    <section class="card add-card" aria-label="Tambah tugas baru">
+      <form action="/add" method="POST" id="add-form" class="add-form">
+        <input
+          type="text"
+          name="title"
+          id="todo-input"
+          placeholder="Tulis tugas baru..."
+          class="add-input"
+          autocomplete="off"
+          maxlength="200"
+          required
+          aria-label="Judul tugas baru"
+        />
+        <button type="submit" class="btn btn-primary" id="add-btn" aria-label="Tambah tugas">
+          <span class="btn-icon">+</span>
+          <span>Tambah</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs" role="tablist" aria-label="Filter tugas">
+      <button class="tab-btn active" data-filter="all" role="tab" aria-selected="true" id="tab-all">
+        Semua <span class="tab-count">{{ todos | length }}</span>
+      </button>
+      <button class="tab-btn" data-filter="active" role="tab" aria-selected="false" id="tab-active">
+        Aktif <span class="tab-count">{{ todos | selectattr('done', 'equalto', false) | list | length }}</span>
+      </button>
+      <button class="tab-btn" data-filter="done" role="tab" aria-selected="false" id="tab-done">
+        Selesai <span class="tab-count">{{ todos | selectattr('done', 'equalto', true) | list | length }}</span>
+      </button>
+    </div>
+
+    <!-- Todo List -->
+    <section class="todo-list" id="todo-list" aria-label="Daftar tugas">
+      {% if todos %}
+        {% for todo in todos %}
+        <div class="todo-item {% if todo.done %}done{% endif %}" 
+             data-id="{{ todo.id }}" 
+             data-done="{{ 'true' if todo.done else 'false' }}"
+             id="todo-item-{{ todo.id }}">
+          <form action="/toggle/{{ todo.id }}" method="POST" class="toggle-form">
+            <button type="submit" 
+                    class="checkbox {% if todo.done %}checked{% endif %}"
+                    aria-label="{% if todo.done %}Tandai belum selesai{% else %}Tandai selesai{% endif %}"
+                    title="Toggle status">
+              {% if todo.done %}
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M2 7L5.5 10.5L12 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {% endif %}
+            </button>
+          </form>
+          <span class="todo-title">{{ todo.title }}</span>
+          <form action="/delete/{{ todo.id }}" method="POST" class="delete-form">
+            <button type="submit" 
+                    class="btn-delete"
+                    aria-label="Hapus tugas: {{ todo.title }}"
+                    title="Hapus tugas"
+                    onclick="return confirm('Hapus tugas ini?')">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2 4h12M5 4V2h6v2M6 7v5M10 7v5M3 4l1 9h8l1-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">📋</div>
+          <p class="empty-title">Belum ada tugas</p>
+          <p class="empty-desc">Tambahkan tugas pertama kamu di atas!</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Footer info -->
+    {% if todos %}
+    <footer class="app-footer">
+      <span>{{ todos | selectattr('done', 'equalto', true) | list | length }} dari {{ todos | length }} tugas selesai</span>
+      <div class="progress-bar">
+        <div class="progress-fill" 
+             style="width: {% if todos | length > 0 %}{{ ((todos | selectattr('done', 'equalto', true) | list | length) / (todos | length) * 100) | int }}{% else %}0{% endif %}%">
+        </div>
+      </div>
+    </footer>
+    {% endif %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
