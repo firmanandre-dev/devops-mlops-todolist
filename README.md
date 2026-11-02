@@ -1,5 +1,7 @@
 # Todo List App
 
+![CI/CD Pipeline](https://github.com/firmanandre-dev/devops-mlops-todolist/actions/workflows/ci.yml/badge.svg)
+
 ## Deskripsi
 Aplikasi todolist sederhana untuk mencatat, mengelola, dan menandai tugas harian.  
 Project ini juga menjadi workspace pembelajaran **DevOps & MLOps** sepanjang semester.
@@ -117,11 +119,28 @@ devops-mlops-todolist/
 | Step | Topik | Status |
 |------|-------|--------|
 | 1 | Setup project + Git + Docker | ✅ Done |
-| 2 | CI/CD dengan GitHub Actions | 🔜 Next |
-| 3 | Migrasi ke database (PostgreSQL) | 📋 Planned |
+| 2 | CI/CD dengan GitHub Actions | ✅ Done |
+| 3 | Migrasi ke database (PostgreSQL) | 🔜 Next |
 | 4 | Deployment ke cloud (Railway/Render/VPS) | 📋 Planned |
 | 5 | Monitoring & Logging | 📋 Planned |
 | 6 | MLOps integration | 📋 Planned |
+
+### Step 2 — Detail CI/CD Pipeline
+
+Workflow GitHub Actions tersedia di `.github/workflows/ci.yml` dengan 3 jobs:
+
+| Job | Deskripsi | Trigger |
+|-----|-----------|--------|
+| 🧪 Lint & Test | Flake8 linting + import check | Semua push & PR |
+| 🐳 Build Docker | Build image + health check test | Setelah test pass |
+| 🚀 Push ke Docker Hub | Push image ke registry | Push ke `main` saja |
+
+#### Setup Secrets (untuk Docker Hub push)
+Tambahkan secrets berikut di **GitHub → Settings → Secrets and variables → Actions**:
+```
+DOCKER_USERNAME  = username Docker Hub kamu
+DOCKER_TOKEN     = access token Docker Hub (bukan password)
+```
 
 ---
 
