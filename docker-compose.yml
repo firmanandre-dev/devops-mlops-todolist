@@ -1,11 +1,25 @@
 # ============================================================
 # docker-compose.yml — DevOps MLOps TodoList
-# Untuk development & testing lokal
+# Services: Flask App + PostgreSQL + Prometheus (profile: monitoring)
 # ============================================================
 
-version: "3.9"
-
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: devops-todolist-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-todolist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todolist}
+      POSTGRES_DB: ${POSTGRES_DB:-todolist}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-todolist} -d ${POSTGRES_DB:-todolist}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   todolist:
     build:
       context: .
@@ -14,10 +28,16 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      # Persist data JSON agar tidak hilang saat container restart
       - todo_data:/app/app/data
+      - ml_artifacts:/app/app/ml/artifacts
     environment:
       - FLASK_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - SECRET_KEY=${SECRET_KEY:-devops-mlops-todolist-secret}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-todolist}:${POSTGRES_PASSWORD:-todolist}@postgres:5432/${POSTGRES_DB:-todolist}
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
@@ -26,6 +46,22 @@ services:
       retries: 3
       start_period: 10s
 
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: devops-todolist-prometheus
+    profiles: ["monitoring"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - todolist
+    restart: unless-stopped
+
 volumes:
+  postgres_data:
+    driver: local
   todo_data:
+    driver: local
+  ml_artifacts:
     driver: local

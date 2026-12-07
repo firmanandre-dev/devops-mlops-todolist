@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: devops-mlops-todolist
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: devops-mlops-todolist-db
+          property: connectionString
+
+databases:
+  - name: devops-mlops-todolist-db
+    plan: free

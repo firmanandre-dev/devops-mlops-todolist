@@ -13,6 +13,7 @@ ENV/
 
 # Data (data tugas — jangan commit ke repo, pakai volume Docker)
 app/data/
+app/ml/artifacts/
 
 # IDE / Editor
 .idea/

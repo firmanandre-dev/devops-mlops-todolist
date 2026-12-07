@@ -30,22 +30,43 @@
 
     <!-- Add Todo Form -->
     <section class="card add-card" aria-label="Tambah tugas baru">
-      <form action="/add" method="POST" id="add-form" class="add-form">
-        <input
-          type="text"
-          name="title"
-          id="todo-input"
-          placeholder="Tulis tugas baru..."
-          class="add-input"
-          autocomplete="off"
-          maxlength="200"
-          required
-          aria-label="Judul tugas baru"
-        />
-        <button type="submit" class="btn btn-primary" id="add-btn" aria-label="Tambah tugas">
-          <span class="btn-icon">+</span>
-          <span>Tambah</span>
-        </button>
+      <form action="/add" method="POST" id="add-form" class="add-form-wrapper">
+        <div class="add-form">
+          <input
+            type="text"
+            name="title"
+            id="todo-input"
+            placeholder="Tulis tugas baru (AI akan prediksi kategori &amp; prioritas)..."
+            class="add-input"
+            autocomplete="off"
+            maxlength="200"
+            required
+            aria-label="Judul tugas baru"
+          />
+          <button type="submit" class="btn btn-primary" id="add-btn" aria-label="Tambah tugas">
+            <span class="btn-icon">+</span>
+            <span>Tambah</span>
+          </button>
+        </div>
+        <div class="ml-controls-row">
+          <div class="ml-select-group">
+            <select name="category" id="category-select" class="ml-select" aria-label="Kategori tugas">
+              <option value="">Kategori: Auto (ML)</option>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+            <select name="priority" id="priority-select" class="ml-select" aria-label="Prioritas tugas">
+              <option value="">Prioritas: Auto (ML)</option>
+              {% for pri in priorities %}
+              <option value="{{ pri }}">{{ pri }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="ml-preview" id="ml-preview" aria-live="polite">
+            <span class="ml-preview-label">🤖 Prediksi ML: —</span>
+          </div>
+        </div>
       </form>
     </section>
 
@@ -66,12 +87,12 @@
     <section class="todo-list" id="todo-list" aria-label="Daftar tugas">
       {% if todos %}
         {% for todo in todos %}
-        <div class="todo-item {% if todo.done %}done{% endif %}" 
-             data-id="{{ todo.id }}" 
+        <div class="todo-item {% if todo.done %}done{% endif %}"
+             data-id="{{ todo.id }}"
              data-done="{{ 'true' if todo.done else 'false' }}"
              id="todo-item-{{ todo.id }}">
           <form action="/toggle/{{ todo.id }}" method="POST" class="toggle-form">
-            <button type="submit" 
+            <button type="submit"
                     class="checkbox {% if todo.done %}checked{% endif %}"
                     aria-label="{% if todo.done %}Tandai belum selesai{% else %}Tandai selesai{% endif %}"
                     title="Toggle status">
@@ -82,9 +103,20 @@
               {% endif %}
             </button>
           </form>
-          <span class="todo-title">{{ todo.title }}</span>
+          <div class="todo-body">
+            <span class="todo-title">{{ todo.title }}</span>
+            <div class="todo-meta">
+              <span class="badge badge-category">{{ todo.category }}</span>
+              <span class="badge badge-priority priority-{{ todo.priority | lower }}">{{ todo.priority }}</span>
+              {% if todo.ml_confidence and todo.ml_confidence > 0 %}
+              <span class="badge badge-confidence" title="Model {{ todo.model_version }}">
+                🤖 {{ (todo.ml_confidence * 100) | round(0) | int }}%
+              </span>
+              {% endif %}
+            </div>
+          </div>
           <form action="/delete/{{ todo.id }}" method="POST" class="delete-form">
-            <button type="submit" 
+            <button type="submit"
                     class="btn-delete"
                     aria-label="Hapus tugas: {{ todo.title }}"
                     title="Hapus tugas"
@@ -110,12 +142,44 @@
     <footer class="app-footer">
       <span>{{ todos | selectattr('done', 'equalto', true) | list | length }} dari {{ todos | length }} tugas selesai</span>
       <div class="progress-bar">
-        <div class="progress-fill" 
+        <div class="progress-fill"
              style="width: {% if todos | length > 0 %}{{ ((todos | selectattr('done', 'equalto', true) | list | length) / (todos | length) * 100) | int }}{% else %}0{% endif %}%">
         </div>
       </div>
     </footer>
     {% endif %}
+
+    <!-- MLOps & Observability Card -->
+    <section class="card mlops-card" aria-label="Status MLOps dan Observabilitas">
+      <div class="mlops-header">
+        <span class="mlops-title">🧠 MLOps &amp; Observability</span>
+        <button type="button" class="btn-retrain" id="retrain-btn">↻ Retrain Model</button>
+      </div>
+      <div class="mlops-grid">
+        <div class="mlops-stat">
+          <span class="mlops-stat-label">Model</span>
+          <span class="mlops-stat-value" id="ml-version">{{ ml_metrics.get('version', 'v1.0.0') }}</span>
+        </div>
+        <div class="mlops-stat">
+          <span class="mlops-stat-label">Akurasi Kategori</span>
+          <span class="mlops-stat-value" id="ml-cat-acc">{{ ((ml_metrics.get('category_accuracy', 0) * 100) | round(1)) }}%</span>
+        </div>
+        <div class="mlops-stat">
+          <span class="mlops-stat-label">Akurasi Prioritas</span>
+          <span class="mlops-stat-value" id="ml-pri-acc">{{ ((ml_metrics.get('priority_accuracy', 0) * 100) | round(1)) }}%</span>
+        </div>
+        <div class="mlops-stat">
+          <span class="mlops-stat-label">Requests</span>
+          <span class="mlops-stat-value">{{ stats.get('http_requests_total', 0) }}</span>
+        </div>
+      </div>
+      <div class="mlops-links">
+        <a href="/health" target="_blank">/health</a>
+        <a href="/metrics" target="_blank">/metrics</a>
+        <a href="/api/stats" target="_blank">/api/stats</a>
+        <a href="/api/ml/metrics" target="_blank">/api/ml/metrics</a>
+      </div>
+    </section>
   </main>
 
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
